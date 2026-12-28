@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+#
+# ESP32-C3 with 4 MB flash and native USB (e.g. a C3 SuperMini).
+# For USB-to-serial adapters, see the UART0 setting in README.md.
+
+packages:
+  light_stick: github://face3210/unofficial-light-stick-esphome/packages/usb.yaml@main
+
+esphome:
+  name: lightstick-usb-c3
+  friendly_name: Lightstick USB
+
+esp32:
+  variant: esp32c3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+substitutions:
+  pin_gdo0: GPIO10

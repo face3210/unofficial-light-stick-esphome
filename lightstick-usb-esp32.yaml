@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+#
+# Original ESP32 (e.g. ESP32-WROOM-32 DevKit) with 4 MB flash and a
+# USB-to-serial adapter on UART0. See the classic ESP32 column in README.md.
+
+packages:
+  light_stick: github://face3210/unofficial-light-stick-esphome/packages/usb.yaml@main
+
+esphome:
+  name: lightstick-usb-esp32
+  friendly_name: Lightstick USB
+
+esp32:
+  variant: esp32
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+substitutions:
+  pin_sck: GPIO18
+  pin_mosi: GPIO23
+  pin_miso: GPIO19
+  pin_csn: GPIO21
+  pin_gdo0: GPIO22

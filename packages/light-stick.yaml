@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: MIT
+#
+# Everything a CC1101 light stick bridge needs, except the board and the
+# network. Include it as shown in lightstick-bridge.yaml.
+#
+# To change a pin or the power, set the same name under substitutions: in your
+# own config.
+
+packages:
+  light_stick_radio: !include radio.yaml
+
+light:
+  - platform: light_stick
+    id: light_stick_light
+    name: Light Sticks
+    restore_mode: ALWAYS_OFF
+
+select:
+  # The order of the options is the order of the numbers the component uses.
+  - platform: template
+    id: light_stick_protocol
+    name: Protocol
+    icon: mdi:radio-tower
+    optimistic: true
+    restore_value: true
+    options:
+      - 00 palette (16 colors)
+      - D8 RGB (4096 colors)
+    initial_option: D8 RGB (4096 colors)
+    on_value:
+      - lambda: id(light_stick_hub).set_protocol(i);
+  - platform: template
+    id: light_stick_effect
+    name: Effect
+    icon: mdi:flash
+    optimistic: true
+    restore_value: true
+    options:
+      - Solid
+      - Slow flash
+      - Medium flash
+      - Fast flash
+      - Fade in
+      - Fade out
+    initial_option: Solid
+    on_value:
+      - lambda: id(light_stick_hub).set_effect(i);
+  - platform: template
+    id: light_stick_checksum_seed
+    name: Checksum seed
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    # 0x96 is the seed in the Lightstick Lab document, 0x86 is what the
+    # Neuro & Evil sticks need.
+    options:
+      - "0x96"
+      - "0x86"
+    initial_option: "0x86"
+    on_value:
+      - lambda: "id(light_stick_hub).set_checksum_seed(i == 1 ? 0x86 : 0x96);"
+
+number:
+  - platform: template
+    id: light_stick_bit_time
+    name: Bit time
+    entity_category: config
+    unit_of_measurement: us
+    optimistic: true
+    restore_value: true
+    min_value: 150
+    max_value: 400
+    step: 1
+    initial_value: 250
+    mode: box
+    on_value:
+      - lambda: id(light_stick_hub).set_bit_time(x);
+  - platform: template
+    id: light_stick_repeats
+    name: Repeats
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 6
+    mode: box
+    on_value:
+      - lambda: id(light_stick_hub).set_repeats(x);
+
+button:
+  - platform: template
+    name: Test pulse
+    icon: mdi:flash-outline
+    on_press:
+      - lambda: id(light_stick_hub).test_pulse();
+  - platform: template
+    name: Unlock stick buttons
+    icon: mdi:lock-open-variant
+    on_press:
+      - lambda: id(light_stick_hub).unlock_buttons();
+  - platform: template
+    name: Resend light state
+    icon: mdi:refresh
+    on_press:
+      - lambda: id(light_stick_hub).resend();
+
+text_sensor:
+  - platform: light_stick
+    name: Last frames sent
+    disabled_by_default: true
+
+api:
+  actions:
+    # Home Assistant: esphome.<device name>_send_frames
+    - action: send_frames
+      variables:
+        frames: string
+        add_checksum: bool
+        repeat: int
+        gap_ms: int
+      then:
+        - lambda: id(light_stick_hub).send_frames(frames.str(), add_checksum, repeat, gap_ms);

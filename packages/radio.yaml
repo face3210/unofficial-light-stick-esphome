@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+#
+# The CC1101 radio, shared by light-stick.yaml and usb.yaml. Include one of
+# those instead of this file.
+
+substitutions:
+  pin_sck: GPIO4
+  pin_mosi: GPIO5
+  pin_miso: GPIO6
+  pin_csn: GPIO7
+  pin_gdo0: GPIO15
+  # CC1101 output power, -30 to 11 dBm. Check local radio regulations before use.
+  tx_power_dbm: "-9.9"
+
+esphome:
+  min_version: 2026.12.1
+
+external_components:
+  - source: github://face3210/unofficial-light-stick-esphome@main
+    components: [light_stick]
+
+spi:
+  - id: light_stick_spi
+    clk_pin: ${pin_sck}
+    mosi_pin: ${pin_mosi}
+    miso_pin: ${pin_miso}
+
+cc1101:
+  - id: light_stick_radio
+    spi_id: light_stick_spi
+    cs_pin: ${pin_csn}
+    # The data pin works in both directions, so the transmitter shares it.
+    gdo0_pin:
+      number: ${pin_gdo0}
+      allow_other_uses: true
+    frequency: 433.92MHz
+    modulation_type: ASK/OOK
+    output_power: ${tx_power_dbm}
+
+remote_transmitter:
+  - id: light_stick_transmitter
+    pin:
+      number: ${pin_gdo0}
+      allow_other_uses: true
+    carrier_duty_percent: 100%
+    non_blocking: true
+
+light_stick:
+  id: light_stick_hub
+  transmitter_id: light_stick_transmitter
+  cc1101_id: light_stick_radio

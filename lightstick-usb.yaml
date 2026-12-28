@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+#
+# Example light stick bridge without Wi-Fi: ESP32-S3 (N16R8) and a CC1101
+# module, controlled over USB with the program in python/.
+# Wiring and other boards: see README.md.
+
+packages:
+  light_stick: github://face3210/unofficial-light-stick-esphome/packages/usb.yaml@main
+
+esphome:
+  name: lightstick-usb
+  friendly_name: Lightstick USB
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf

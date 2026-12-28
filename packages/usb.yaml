@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+#
+# A light stick bridge that a computer controls over USB, without Wi-Fi or Home
+# Assistant. Include it as shown in lightstick-usb.yaml.
+#
+# To change a pin or the power, set the same name under substitutions: in your
+# own config.
+
+packages:
+  light_stick_radio: !include radio.yaml
+
+logger:
+
+light_stick:
+  usb_commands: true
