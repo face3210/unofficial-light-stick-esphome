@@ -34,23 +34,47 @@ column for USB and Home Assistant. **ESP32-WROOM-32** is the classic ESP32.
 **ESP32-S3-WROOM-1** is an S3. If your board isn't listed, check
 [other boards and pins](#other-boards-and-pins) first.
 
-Unplug the ESP32 and attach the antenna to the CC1101. Match the **pin labels**
-on your module, since the order varies. **Connect VCC to 3V3 only. Using 5V
-can damage the radio.**
+Unplug the ESP32 and attach the antenna to the CC1101. **Connect VCC to 3V3
+only. Using 5V can damage the radio.**
 
-| CC1101 | ESP32-S3 | Classic ESP32 | ESP32-C3 |
-| --- | --- | --- | --- |
-| GND | GND | GND | GND |
-| VCC | 3V3 | 3V3 | 3V3 |
-| GDO0 | GPIO15 | GPIO22 | GPIO10 |
-| CSN | GPIO7 | GPIO21 | GPIO7 |
-| SCK | GPIO4 | GPIO18 | GPIO4 |
-| MOSI (SI) | GPIO5 | GPIO23 | GPIO5 |
-| MISO (SO) | GPIO6 | GPIO19 | GPIO6 |
-| GDO2 | Leave disconnected | Leave disconnected | Leave disconnected |
+The pin numbers below are for the common blue 8-pin module with **E07-M1101D**
+printed on the back and **1**, **2**, **7** and **8** at the corners of the pin
+header. On any other module, [ignore the numbers](#other-cc1101-modules) and
+match the pin names.
+
+| Pin | CC1101 | ESP32-S3 | Classic ESP32 | ESP32-C3 |
+| --- | --- | --- | --- | --- |
+| 1 | GND | GND | GND | GND |
+| 2 | VCC | 3V3 | 3V3 | 3V3 |
+| 3 | GDO0 | GPIO15 | GPIO22 | GPIO10 |
+| 4 | CSN | GPIO7 | GPIO21 | GPIO7 |
+| 5 | SCK | GPIO4 | GPIO18 | GPIO4 |
+| 6 | MOSI (SI) | GPIO5 | GPIO23 | GPIO5 |
+| 7 | MISO (SO) | GPIO6 | GPIO19 | GPIO6 |
+| 8 | GDO2 | Leave disconnected | Leave disconnected | Leave disconnected |
+
+Odd numbers are in the row at the edge of the board. With the antenna pointing
+up:
+
+```text
+Chip side          Pin side (mirrored)
+
+ 2  4  6  8         8  6  4  2
+ 1  3  5  7         7  5  3  1
+----------- edge   ----------- edge
+```
 
 Don't use the S3 wiring on a classic ESP32 or C3. GPIO6 and GPIO7 on the
 classic ESP32 and GPIO15 on the C3 are normally connected to flash memory.
+
+### Other CC1101 modules
+
+Some modules use a different pin order, and on some of them power and ground
+are swapped. Don't go by the color of the board. Follow the names printed on
+the module, or the seller's pinout if there are none. If you can't find either,
+don't connect it, since swapped power can destroy the radio.
+
+### Transmit power
 
 The default transmit power is set to -9.9 dBm. Actual radiated power depends
 on your hardware and antenna. Check your local radio regulations before
