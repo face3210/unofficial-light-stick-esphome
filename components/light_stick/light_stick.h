@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "esphome/components/light/light_output.h"
+#include "esphome/components/light/light_state.h"
 #include "esphome/components/remote_base/remote_base.h"
 #include "esphome/core/component.h"
 #include "esphome/core/defines.h"
@@ -36,6 +37,9 @@ class LightStickHub : public Component
   void set_radio(cc1101::CC1101Component *radio) { this->radio_ = radio; }
   void on_packet(const std::vector<uint8_t> &packet, float freq_offset, float rssi, uint8_t lqi) override;
 #endif
+  /// A light that shows the color being sent, such as the LED of the board.
+  void set_led(light::LightState *led) { this->led_ = led; }
+  void set_led_enabled(bool enabled);
 #ifdef USE_TEXT_SENSOR
   void set_last_frames_sensor(text_sensor::TextSensor *sensor) { this->last_frames_sensor_ = sensor; }
 #endif
@@ -76,20 +80,25 @@ class LightStickHub : public Component
   void send_next_();
   void start_tx_();
   void start_rx_();
+  void show_(bool on, uint8_t red, uint8_t green, uint8_t blue);
+  void show_state_() { this->show_(this->shown_.on, this->shown_.red, this->shown_.green, this->shown_.blue); }
 
   remote_base::RemoteTransmitterBase *transmitter_{nullptr};
 #ifdef USE_LIGHT_STICK_CC1101
   cc1101::CC1101Component *radio_{nullptr};
 #endif
+  light::LightState *led_{nullptr};
 #ifdef USE_TEXT_SENSOR
   text_sensor::TextSensor *last_frames_sensor_{nullptr};
 #endif
   CommandBuilder builder_;
+  StickState shown_;
   std::vector<Transmission> pending_;
   LightRequest request_{0.0f, 0.0f, 0.0f, Protocol::RGB, Effect::SOLID, 6};
   uint32_t bit_time_{250};
   uint8_t checksum_seed_{0x86};
   uint8_t repeats_{6};
+  bool led_enabled_{true};
   bool ready_{false};
   bool sending_{false};  // also while listening after a transmission
   bool channel_busy_{false};

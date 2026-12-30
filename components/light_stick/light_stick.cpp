@@ -26,6 +26,8 @@ static constexpr uint32_t SETTLE_MS = 1000;
 // about 0.7 s with the listening after it, so colors that change faster than
 // this are sent once.
 static constexpr uint32_t FAST_CHANGE_MS = 800;
+// How long the LED shows a test pulse.
+static constexpr uint32_t PULSE_MS = 400;
 // Added to the length of a transmission before the radio receives again.
 static constexpr uint32_t END_MARGIN_MS = 10;
 #ifdef USE_LIGHT_STICK_CC1101
@@ -99,6 +101,30 @@ void LightStickHub::on_packet(const std::vector<uint8_t> &packet, float freq_off
   });
 }
 #endif
+
+void LightStickHub::set_led_enabled(bool enabled) {
+  if (enabled == this->led_enabled_)
+    return;
+  this->led_enabled_ = enabled;
+  this->cancel_timeout("led");
+  this->show_state_();
+}
+
+void LightStickHub::show_(bool on, uint8_t red, uint8_t green, uint8_t blue) {
+  if (this->led_ == nullptr)
+    return;
+  on = on && this->led_enabled_;
+  auto call = this->led_->make_call();
+  call.set_state(on);
+  if (on) {
+    const float top = std::max({red, green, blue, uint8_t{1}});
+    call.set_rgb(red / top, green / top, blue / top);
+    call.set_color_brightness(top / 255.0f);
+  }
+  call.set_transition_length(0);
+  call.set_save(false);
+  call.perform();
+}
 
 void LightStickHub::dump_config() {
   ESP_LOGCONFIG(TAG,
@@ -227,6 +253,14 @@ void LightStickHub::send_next_() {
   }
   Transmission transmission = std::move(this->pending_.front());
   this->pending_.erase(this->pending_.begin());
+  this->shown_.apply(transmission.frames);
+  this->cancel_timeout("led");
+  if (this->shown_.pulse) {
+    this->show_(true, 0x00, 0xFF, 0x00);
+    this->set_timeout("led", PULSE_MS, [this]() { this->show_state_(); });
+  } else {
+    this->show_state_();
+  }
   if (transmission.add_checksum) {
     for (Frame &frame : transmission.frames)
       frame.push_back(checksum(frame, this->checksum_seed_));

@@ -156,6 +156,33 @@ int main() {
   expect("half a byte", parse_frames("A6 0", frames) ? "valid" : "invalid", "invalid");
   expect("nothing", parse_frames(" , ", frames) ? "valid" : "invalid", "invalid");
 
+  // What the LED of the board shows.
+  StickState state;
+  const auto shown = [&state](const std::vector<Transmission> &transmissions) {
+    std::string all;
+    for (const Transmission &transmission : transmissions) {
+      state.apply(transmission.frames);
+      char text[24];
+      snprintf(text, sizeof(text), "%s%02X%02X%02X%s ", state.on ? "" : "off:", state.red, state.green, state.blue,
+               state.pulse ? "+pulse" : "");
+      all += text;
+    }
+    return all;
+  };
+  CommandBuilder shown_builder;
+  const auto show = [&](float red, float green, float blue, Protocol protocol, Effect effect) {
+    return shown(shown_builder.build({red, green, blue, protocol, effect, 2}));
+  };
+  expect("show rgb", show(1, 0.5f, 0, Protocol::RGB, Effect::SOLID), "FF8800 ");
+  expect("show rgb flash", show(0, 0.2f, 1, Protocol::RGB, Effect::FAST_FLASH), "0033FF ");
+  expect("show pulse", shown({{{{0xA6, 0x07}}, 1, 0, true}}), "0033FF+pulse ");
+  expect("show unlock", shown({{{{0xDA, 0xFF, 0xFF, 0xFF, 0x01, 0x00}}, 1, 0, true}}), "0033FF ");
+  expect("show rgb fade in", show(1, 0, 0, Protocol::RGB, Effect::FADE_IN), "off:FF0000 FF0000 ");
+  expect("show rgb fade out", show(1, 0, 0, Protocol::RGB, Effect::FADE_OUT), "off:FF0000 ");
+  expect("show palette", show(0, 0, 0.5f, Protocol::PALETTE, Effect::SOLID), "0000FF ");
+  expect("show off", show(0, 0, 0, Protocol::RGB, Effect::SOLID), "off:000000 ");
+  expect("show short frames", shown({{{{0xD8, 0x01}, {0x00}, {0xA6}}, 1, 0, true}}), "off:000000 ");
+
   // USB commands.
   const auto command = [](const std::string &line) {
     Command c;

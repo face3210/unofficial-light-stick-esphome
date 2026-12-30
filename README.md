@@ -99,7 +99,8 @@ You'll need a running Home Assistant instance and 2.4 GHz Wi-Fi.
      light_stick: github://face3210/unofficial-light-stick-esphome/packages/light-stick.yaml@main
    ```
 
-   **ESP32-S3** users can go straight to step 3. For a classic ESP32 or C3, add
+   **ESP32-S3** users can go straight to step 3, or add the optional
+   [board LED](#board-led) first. For a classic ESP32 or C3, add
    the matching block below at the top level. If you have `substitutions:`
    already, merge the pin lines into it.
 
@@ -221,7 +222,46 @@ after changing groups.
   the matching port under **Bridge**.
 - **No green flash?** If the stick has been off for a while, it may take time
   to wake up. Turn it on with its button and press **Test pulse** again.
-  Check the batteries, antenna and wiring, especially GDO0.
+  Check the batteries, antenna and wiring, especially GDO0. If your bridge
+  has the [board LED](#board-led) set up and it flashes green, the ESP32 is
+  sending the command to the radio.
+
+## Board LED
+
+Many ESP32-S3 boards have an RGB LED. It can show the color the bridge is
+sending, as a quick check without a stick. It doesn't show flashing or fading,
+and it can't tell whether the radio or the sticks work.
+
+The two ESP32-S3 example files already include it. For a Home Assistant bridge
+made in Device Builder, add this line under `packages:`.
+
+```yaml
+  onboard_led: github://face3210/unofficial-light-stick-esphome/packages/onboard-led.yaml@main
+```
+
+The LED's pin depends on the board. The default is GPIO48. To change it, edit
+`pin_led` in the example file. In your own config, add it at the top level, or
+merge it into your `substitutions:`.
+
+```yaml
+substitutions:
+  pin_led: GPIO38
+```
+
+**To turn the LED off**, use the **Board LED** switch in Home Assistant. For
+the USB version, set `led_status: "off"` in the same place and install the
+firmware again.
+
+| Board | LED |
+| --- | --- |
+| Most ESP32-S3 boards, Espressif DevKitC-1 v1.0 | GPIO48 |
+| Espressif ESP32-S3-DevKitC-1 v1.1 | GPIO38 |
+| Espressif ESP32-C3-DevKitM-1 | GPIO8 |
+| Most C3 SuperMini boards | Single-color LED, can't show colors |
+| Most classic ESP32 boards | No RGB LED |
+
+If it stays dark on an S3, try the other pin. Some boards also have two solder
+pads marked **RGB** that have to be bridged before the LED works.
 
 ## Stick behavior
 
@@ -250,7 +290,8 @@ If you prefer the ESPHome CLI, copy [lightstick-bridge.yaml](lightstick-bridge.y
 into your ESPHome config directory. It targets the 16 MB S3. For the classic
 ESP32 or C3, replace its `esp32:` block with the `esp32:` and `substitutions:`
 blocks from the [matching USB file](#one-time-setup). Keep the Home Assistant
-`packages:` block. Fill in the four values from
+`packages:` block, but remove its `onboard_led` line
+and the LED settings under `substitutions:`. Fill in the four values from
 [secrets.yaml.example](secrets.yaml.example) in `secrets.yaml` alongside it.
 Connect the board over USB, run `esphome run lightstick-bridge.yaml` from that
 directory and continue at step 4 of [Home Assistant](#home-assistant).
@@ -290,6 +331,7 @@ light_stick:
 | Effect | Solid, three flash speeds, fade in, fade out |
 | Protocol | `D8 RGB` (default) supports 4096 colors and brightness control. `00 palette` uses the nearest of 16 colors at full brightness. |
 | Test pulse | Short green flash |
+| Board LED | Turns the [board LED](#board-led) on or off, if you added it |
 | Unlock stick buttons | Re-enables the stick's own button if it is locked |
 | Resend light state | Sends the current color and effect again |
 | Checksum seed | `0x86` (default) or `0x96` |
@@ -353,6 +395,7 @@ components/light_stick/    The ESPHome component
 packages/radio.yaml        Shared radio and pin settings
 packages/light-stick.yaml  Radio setup and Home Assistant entities
 packages/usb.yaml          Radio setup and USB commands, for including
+packages/onboard-led.yaml  Optional: shows the color on the board's RGB LED
 lightstick-bridge.yaml     Example config for Home Assistant
 lightstick-usb.yaml        USB on ESP32-S3 (16 MB)
 lightstick-usb-esp32.yaml  USB on classic ESP32 (4 MB)

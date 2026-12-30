@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+#
+# Optional: shows the color being sent on the RGB LED of the ESP32 board.
+# Include it next to light-stick.yaml or usb.yaml, as in lightstick-bridge.yaml.
+#
+# This needs an addressable (WS2812) LED. Its pin depends on the board: most
+# ESP32-S3 boards use GPIO48, version 1.1 of Espressif's ESP32-S3-DevKitC-1
+# uses GPIO38. To change it, set pin_led under substitutions: in your config.
+# There, led_status: "off" turns the LED off for good.
+
+substitutions:
+  pin_led: GPIO48
+  led_status: "on"
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: light_stick_led
+    internal: true
+    pin: ${pin_led}
+    chipset: WS2812
+    channel_colors: GRB
+    num_leds: 1
+    # One memory block, which leaves enough for the radio.
+    rmt_symbols: 48
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    gamma_correct: 2.0
+    # These LEDs are very bright up close.
+    color_correct: [30%, 30%, 30%]
+
+light_stick:
+  led_id: light_stick_led
+  led_status: ${led_status}
+
+# For Home Assistant. Remembers its state.
+switch:
+  - platform: template
+    id: light_stick_led_switch
+    name: Board LED
+    icon: mdi:led-on
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(light_stick_hub).set_led_enabled(true);
+    turn_off_action:
+      - lambda: id(light_stick_hub).set_led_enabled(false);

@@ -118,6 +118,32 @@ bool is_frame_start(const std::vector<uint8_t> &symbols) {
   return false;
 }
 
+void StickState::apply(const std::vector<Frame> &frames) {
+  this->pulse = false;
+  for (const Frame &frame : frames) {
+    if (frame.size() >= 20 && frame[0] == 0xD8) {
+      // The first zone slot, rotated back. See rgb_frame_().
+      const uint16_t rotated = (frame[1] << 8) | frame[2];
+      const uint16_t word = (rotated >> 2) | (rotated << 14);
+      this->red = ((word >> 8) & 0xF) * 0x11;
+      this->green = ((word >> 4) & 0xF) * 0x11;
+      this->blue = (word & 0xF) * 0x11;
+      this->on = (word & 0xFFF) != 0;
+    } else if (frame.size() >= 6 && frame[0] == 0x00) {
+      const uint8_t state = frame[4];
+      const uint8_t color = frame[5];
+      if (color < 16) {
+        this->red = PALETTE[color][0];
+        this->green = PALETTE[color][1];
+        this->blue = PALETTE[color][2];
+      }
+      this->on = state != 0 && state != 6;  // off and fade out
+    } else if (frame.size() >= 2 && frame[0] == 0xA6 && frame[1] == 0x07) {
+      this->pulse = true;
+    }
+  }
+}
+
 uint8_t checksum(const Frame &frame, uint8_t seed) {
   uint8_t sum = seed;
   for (uint8_t byte : frame)

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 import esphome.codegen as cg
-from esphome.components import remote_base
+from esphome.components import light, remote_base
 from esphome.components.esp32 import VARIANT_ESP32S3, get_esp32_variant
 from esphome.components.logger import USB_CDC, request_console
 from esphome.components.remote_base import CONF_TRANSMITTER_ID
@@ -23,6 +23,8 @@ CONF_BIT_TIME = "bit_time"
 CONF_CC1101_ID = "cc1101_id"
 CONF_CHECKSUM_SEED = "checksum_seed"
 CONF_CONSOLE_ID = "console_id"
+CONF_LED_ID = "led_id"
+CONF_LED_STATUS = "led_status"
 CONF_LIGHT_STICK_ID = "light_stick_id"
 CONF_REPEATS = "repeats"
 CONF_USB_COMMANDS = "usb_commands"
@@ -53,6 +55,9 @@ CONFIG_SCHEMA = cv.Schema(
             ),
         ),
         cv.Optional(CONF_REPEATS, default=6): cv.int_range(min=1, max=10),
+        # A light that shows the color being sent, such as the LED of the board.
+        cv.Optional(CONF_LED_ID): cv.use_id(light.LightState),
+        cv.Optional(CONF_LED_STATUS, default=True): cv.boolean,
         # Takes text commands on the port the logger uses.
         cv.Optional(CONF_USB_COMMANDS, default=False): cv.All(
             cv.boolean, cv.Any(False, cv.requires_component("logger"))
@@ -104,6 +109,8 @@ async def to_code(config):
     cg.add(var.set_checksum_seed(config[CONF_CHECKSUM_SEED]))
     cg.add(var.set_bit_time(config[CONF_BIT_TIME].total_microseconds))
     cg.add(var.set_repeats(config[CONF_REPEATS]))
+    if CONF_LED_ID in config and config[CONF_LED_STATUS]:
+        cg.add(var.set_led(await cg.get_variable(config[CONF_LED_ID])))
     if config[CONF_USB_COMMANDS]:
         cg.add_define("USE_LIGHT_STICK_CONSOLE")
         request_console(CONSOLE_RX_BUFFER_SIZE)

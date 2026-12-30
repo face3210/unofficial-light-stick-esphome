@@ -5,6 +5,12 @@
 
 packages:
   light_stick: github://face3210/unofficial-light-stick-esphome/packages/light-stick.yaml@main
+  # Shows the color on the RGB LED of the board.
+  onboard_led: github://face3210/unofficial-light-stick-esphome/packages/onboard-led.yaml@main
+
+substitutions:
+  led_status: "on"  # "off" keeps the LED dark
+  pin_led: GPIO48  # see README.md for other boards
 
 esphome:
   name: lightstick-bridge

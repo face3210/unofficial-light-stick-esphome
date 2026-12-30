@@ -53,6 +53,19 @@ bool parse_frames(const std::string &text, std::vector<Frame> &frames);
 /// Hex text of the frames, cut off at about 240 characters.
 std::string format_frames(const std::vector<Frame> &frames);
 
+/// What a stick shows after the frames it was sent.
+struct StickState {
+  uint8_t red{0};
+  uint8_t green{0};
+  uint8_t blue{0};
+  bool on{false};
+  bool pulse{false};  // a short green flash, after which the rest applies again
+
+  /// Reads the frames, without checksum. Leaves out flashing and fading, and
+  /// frames that do not change the color.
+  void apply(const std::vector<Frame> &frames);
+};
+
 /// The checksum is the seed plus the sum of the frame bytes, modulo 256.
 uint8_t checksum(const Frame &frame, uint8_t seed);
 
